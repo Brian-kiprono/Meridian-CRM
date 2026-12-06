@@ -1,0 +1,705 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'kiprono.brian.rotich@gmail.com';
+    }
+
+    function isPlatformAdmin() {
+      return isBootstrappedSuperAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function memberPath(orgId) {
+      return /databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid);
+    }
+
+    function isActiveMember(orgId) {
+      return isVerifiedUser() && exists(memberPath(orgId)) && get(memberPath(orgId)).data.status == 'active';
+    }
+
+    function memberRole(orgId) {
+      return get(memberPath(orgId)).data.role;
+    }
+
+    function isOrgAdmin(orgId) {
+      return isPlatformAdmin() || (isActiveMember(orgId) && memberRole(orgId) in ['super_admin', 'org_admin']);
+    }
+
+    function isSalesManager(orgId) {
+      return isOrgAdmin(orgId) || (isActiveMember(orgId) && memberRole(orgId) == 'sales_manager');
+    }
+
+    function isSalesUser(orgId) {
+      return isSalesManager(orgId) || (isActiveMember(orgId) && memberRole(orgId) == 'sales_rep');
+    }
+
+    function isMarketingUser(orgId) {
+      return isOrgAdmin(orgId) || (isActiveMember(orgId) && memberRole(orgId) == 'marketing_manager');
+    }
+
+    function isSupportUser(orgId) {
+      return isOrgAdmin(orgId) || (isActiveMember(orgId) && memberRole(orgId) == 'support_agent');
+    }
+
+    function isBoundedStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap & Anti-Shadow-Field)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'timezone', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'avatarUrl', 'timezone', 'theme', 'activeOrgId', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isBoundedStr(data.email, 3, 254)
+        && isBoundedStr(data.displayName, 1, 120)
+        && isBoundedStr(data.timezone, 1, 80)
+        && data.theme in ['light', 'dark', 'system']
+        && (!('avatarUrl' in data) || isBoundedStr(data.avatarUrl, 0, 512))
+        && (!('activeOrgId' in data) || isValidId(data.activeOrgId));
+    }
+
+    function isValidOrganization(data, orgId) {
+      return data.keys().hasAll(['id', 'name', 'timezone', 'currency', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'industry', 'website', 'address', 'timezone', 'currency', 'dateFormat', 'numberFormat', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.id == orgId
+        && isBoundedStr(data.name, 1, 140)
+        && isBoundedStr(data.timezone, 1, 80)
+        && isBoundedStr(data.currency, 3, 10)
+        && isValidId(data.ownerId)
+        && (!('industry' in data) || isBoundedStr(data.industry, 0, 100))
+        && (!('website' in data) || isBoundedStr(data.website, 0, 256))
+        && (!('address' in data) || isBoundedStr(data.address, 0, 300))
+        && (!('dateFormat' in data) || isBoundedStr(data.dateFormat, 1, 24))
+        && (!('numberFormat' in data) || isBoundedStr(data.numberFormat, 1, 24));
+    }
+
+    function isValidMember(data, orgId, userId) {
+      return data.keys().hasAll(['userId', 'orgId', 'email', 'displayName', 'role', 'status', 'joinedAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'orgId', 'email', 'displayName', 'title', 'role', 'status', 'managerId', 'joinedAt', 'updatedAt'])
+        && data.userId == userId
+        && data.orgId == orgId
+        && isBoundedStr(data.email, 3, 254)
+        && isBoundedStr(data.displayName, 1, 120)
+        && data.role in ['super_admin', 'org_admin', 'sales_manager', 'sales_rep', 'marketing_manager', 'support_agent']
+        && data.status in ['active', 'suspended']
+        && (!('title' in data) || isBoundedStr(data.title, 0, 120))
+        && (!('managerId' in data) || isBoundedStr(data.managerId, 0, 128));
+    }
+
+    function isValidInvitation(data, orgId, inviteId) {
+      return data.keys().hasAll(['id', 'orgId', 'email', 'role', 'tokenHash', 'invitedBy', 'status', 'expiresAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'email', 'role', 'tokenHash', 'invitedBy', 'status', 'expiresAt', 'createdAt', 'updatedAt'])
+        && data.id == inviteId
+        && data.orgId == orgId
+        && isBoundedStr(data.email, 3, 254)
+        && data.role in ['org_admin', 'sales_manager', 'sales_rep', 'marketing_manager', 'support_agent']
+        && isBoundedStr(data.tokenHash, 16, 128)
+        && isValidId(data.invitedBy)
+        && data.status in ['pending', 'accepted', 'revoked', 'expired'];
+    }
+
+    function isValidCustomer(data, orgId, customerId) {
+      return data.keys().hasAll(['id', 'orgId', 'name', 'ownerId', 'customerType', 'status', 'annualRevenue', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'name', 'industry', 'email', 'phone', 'website', 'address', 'country', 'ownerId', 'customerType', 'status', 'source', 'annualRevenue', 'notes', 'lastInteractionAt', 'createdAt', 'updatedAt'])
+        && data.id == customerId
+        && data.orgId == orgId
+        && isBoundedStr(data.name, 1, 160)
+        && isValidId(data.ownerId)
+        && data.customerType in ['enterprise', 'mid_market', 'smb', 'partner']
+        && data.status in ['active', 'onboarding', 'at_risk', 'churned', 'archived']
+        && data.annualRevenue is number && data.annualRevenue >= 0
+        && (!('industry' in data) || isBoundedStr(data.industry, 0, 100))
+        && (!('email' in data) || isBoundedStr(data.email, 0, 254))
+        && (!('phone' in data) || isBoundedStr(data.phone, 0, 40))
+        && (!('website' in data) || isBoundedStr(data.website, 0, 256))
+        && (!('address' in data) || isBoundedStr(data.address, 0, 300))
+        && (!('country' in data) || isBoundedStr(data.country, 0, 80))
+        && (!('source' in data) || isBoundedStr(data.source, 0, 80))
+        && (!('notes' in data) || isBoundedStr(data.notes, 0, 5000));
+    }
+
+    function isValidContact(data, orgId, contactId) {
+      return data.keys().hasAll(['id', 'orgId', 'firstName', 'lastName', 'email', 'normalizedEmail', 'ownerId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'customerId', 'firstName', 'lastName', 'email', 'normalizedEmail', 'phone', 'jobTitle', 'department', 'ownerId', 'leadSource', 'status', 'location', 'notes', 'lastContactedAt', 'createdAt', 'updatedAt'])
+        && data.id == contactId
+        && data.orgId == orgId
+        && isBoundedStr(data.firstName, 1, 80)
+        && isBoundedStr(data.lastName, 1, 80)
+        && isBoundedStr(data.email, 3, 254)
+        && isBoundedStr(data.normalizedEmail, 3, 254)
+        && isValidId(data.ownerId)
+        && data.status in ['active', 'inactive', 'archived']
+        && (!('customerId' in data) || isBoundedStr(data.customerId, 0, 128))
+        && (!('phone' in data) || isBoundedStr(data.phone, 0, 40))
+        && (!('jobTitle' in data) || isBoundedStr(data.jobTitle, 0, 120))
+        && (!('department' in data) || isBoundedStr(data.department, 0, 100))
+        && (!('leadSource' in data) || isBoundedStr(data.leadSource, 0, 80))
+        && (!('location' in data) || isBoundedStr(data.location, 0, 140))
+        && (!('notes' in data) || isBoundedStr(data.notes, 0, 5000));
+    }
+
+    function isValidLead(data, orgId, leadId) {
+      return data.keys().hasAll(['id', 'orgId', 'name', 'company', 'email', 'source', 'status', 'score', 'ownerId', 'estimatedValue', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'name', 'company', 'email', 'phone', 'jobTitle', 'source', 'status', 'score', 'ownerId', 'campaignId', 'estimatedValue', 'industry', 'notes', 'convertedCustomerId', 'convertedContactId', 'convertedOpportunityId', 'lastActivityAt', 'createdAt', 'updatedAt'])
+        && data.id == leadId
+        && data.orgId == orgId
+        && isBoundedStr(data.name, 1, 140)
+        && isBoundedStr(data.company, 1, 160)
+        && isBoundedStr(data.email, 3, 254)
+        && isBoundedStr(data.source, 1, 80)
+        && data.status in ['new', 'contacted', 'engaged', 'qualified', 'unqualified', 'converted', 'archived']
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && isValidId(data.ownerId)
+        && data.estimatedValue is number && data.estimatedValue >= 0
+        && (!('phone' in data) || isBoundedStr(data.phone, 0, 40))
+        && (!('jobTitle' in data) || isBoundedStr(data.jobTitle, 0, 120))
+        && (!('campaignId' in data) || isBoundedStr(data.campaignId, 0, 128))
+        && (!('industry' in data) || isBoundedStr(data.industry, 0, 100))
+        && (!('notes' in data) || isBoundedStr(data.notes, 0, 5000));
+    }
+
+    function isValidPipeline(data, orgId, pipelineId) {
+      return data.keys().hasAll(['id', 'orgId', 'name', 'isDefault', 'stageIds', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'name', 'isDefault', 'stageIds', 'createdAt', 'updatedAt'])
+        && data.id == pipelineId
+        && data.orgId == orgId
+        && isBoundedStr(data.name, 1, 120)
+        && data.isDefault is bool
+        && data.stageIds is list && data.stageIds.size() >= 2 && data.stageIds.size() <= 15
+        && data.stageIds[0] is string;
+    }
+
+    function isValidOpportunity(data, orgId, oppId) {
+      return data.keys().hasAll(['id', 'orgId', 'pipelineId', 'customerId', 'name', 'stage', 'value', 'probability', 'expectedCloseDate', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'pipelineId', 'customerId', 'contactId', 'name', 'stage', 'value', 'probability', 'expectedCloseDate', 'ownerId', 'productCategory', 'lossReason', 'notes', 'closedAt', 'createdAt', 'updatedAt'])
+        && data.id == oppId
+        && data.orgId == orgId
+        && isValidId(data.pipelineId)
+        && isValidId(data.customerId)
+        && isBoundedStr(data.name, 1, 180)
+        && data.stage in ['prospecting', 'qualification', 'needs_analysis', 'proposal', 'negotiation', 'closed_won', 'closed_lost']
+        && data.value is number && data.value >= 0
+        && data.probability is number && data.probability >= 0 && data.probability <= 100
+        && isBoundedStr(data.expectedCloseDate, 4, 40)
+        && isValidId(data.ownerId)
+        && (!('contactId' in data) || isBoundedStr(data.contactId, 0, 128))
+        && (!('productCategory' in data) || isBoundedStr(data.productCategory, 0, 100))
+        && (!('lossReason' in data) || isBoundedStr(data.lossReason, 0, 300))
+        && (!('notes' in data) || isBoundedStr(data.notes, 0, 5000));
+    }
+
+    function isValidTask(data, orgId, taskId) {
+      return data.keys().hasAll(['id', 'orgId', 'title', 'priority', 'status', 'dueDate', 'assigneeId', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'title', 'description', 'priority', 'status', 'dueDate', 'assigneeId', 'createdBy', 'customerId', 'contactId', 'opportunityId', 'completedAt', 'createdAt', 'updatedAt'])
+        && data.id == taskId
+        && data.orgId == orgId
+        && isBoundedStr(data.title, 1, 200)
+        && data.priority in ['low', 'normal', 'high', 'urgent']
+        && data.status in ['not_started', 'in_progress', 'completed', 'cancelled']
+        && isBoundedStr(data.dueDate, 4, 40)
+        && isValidId(data.assigneeId)
+        && isValidId(data.createdBy)
+        && (!('description' in data) || isBoundedStr(data.description, 0, 3000));
+    }
+
+    function isValidActivity(data, orgId, actId) {
+      return data.keys().hasAll(['id', 'orgId', 'type', 'subject', 'actorId', 'occurredAt', 'createdAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'type', 'subject', 'body', 'actorId', 'customerId', 'contactId', 'leadId', 'opportunityId', 'occurredAt', 'createdAt'])
+        && data.id == actId
+        && data.orgId == orgId
+        && data.type in ['call', 'meeting', 'email', 'note', 'follow_up', 'status_change', 'opportunity_update', 'file']
+        && isBoundedStr(data.subject, 1, 200)
+        && data.actorId == request.auth.uid
+        && (!('body' in data) || isBoundedStr(data.body, 0, 5000));
+    }
+
+    function isValidCalendarEvent(data, orgId, eventId) {
+      return data.keys().hasAll(['id', 'orgId', 'title', 'startAt', 'endAt', 'timezone', 'assigneeId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'title', 'description', 'startAt', 'endAt', 'timezone', 'assigneeId', 'customerId', 'opportunityId', 'reminderMinutes', 'location', 'createdAt', 'updatedAt'])
+        && data.id == eventId
+        && data.orgId == orgId
+        && isBoundedStr(data.title, 1, 200)
+        && isBoundedStr(data.startAt, 4, 40)
+        && isBoundedStr(data.endAt, 4, 40)
+        && isBoundedStr(data.timezone, 1, 80)
+        && isValidId(data.assigneeId)
+        && (!('description' in data) || isBoundedStr(data.description, 0, 2000))
+        && (!('location' in data) || isBoundedStr(data.location, 0, 200));
+    }
+
+    function isValidCampaign(data, orgId, campaignId) {
+      return data.keys().hasAll(['id', 'orgId', 'name', 'type', 'status', 'budget', 'expectedRevenue', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'name', 'type', 'status', 'startDate', 'endDate', 'targetAudience', 'budget', 'expectedRevenue', 'actualRevenue', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.id == campaignId
+        && data.orgId == orgId
+        && isBoundedStr(data.name, 1, 160)
+        && data.type in ['email', 'social', 'advertising', 'events', 'referral', 'content', 'other']
+        && data.status in ['draft', 'active', 'paused', 'completed']
+        && data.budget is number && data.budget >= 0
+        && data.expectedRevenue is number && data.expectedRevenue >= 0
+        && isValidId(data.ownerId);
+    }
+
+    function isValidSupportTicket(data, orgId, ticketId) {
+      return data.keys().hasAll(['id', 'orgId', 'ticketNumber', 'subject', 'category', 'priority', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ticketNumber', 'subject', 'description', 'category', 'priority', 'status', 'customerId', 'contactId', 'assigneeId', 'resolution', 'createdAt', 'updatedAt'])
+        && data.id == ticketId
+        && data.orgId == orgId
+        && isBoundedStr(data.ticketNumber, 2, 32)
+        && isBoundedStr(data.subject, 1, 200)
+        && isBoundedStr(data.category, 1, 80)
+        && data.priority in ['low', 'normal', 'high', 'critical']
+        && data.status in ['new', 'open', 'pending', 'resolved', 'closed']
+        && (!('description' in data) || isBoundedStr(data.description, 0, 5000))
+        && (!('resolution' in data) || isBoundedStr(data.resolution, 0, 3000));
+    }
+
+    function isValidSupportComment(data, orgId, ticketId, commentId) {
+      return data.keys().hasAll(['id', 'orgId', 'ticketId', 'authorId', 'body', 'isInternal', 'createdAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ticketId', 'authorId', 'body', 'isInternal', 'createdAt'])
+        && data.id == commentId
+        && data.orgId == orgId
+        && data.ticketId == ticketId
+        && data.authorId == request.auth.uid
+        && isBoundedStr(data.body, 1, 4000)
+        && data.isInternal is bool;
+    }
+
+    function isValidNotification(data, orgId, notificationId) {
+      return data.keys().hasAll(['id', 'orgId', 'recipientId', 'category', 'title', 'message', 'read', 'createdAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'recipientId', 'category', 'title', 'message', 'entityType', 'entityId', 'read', 'createdAt'])
+        && data.id == notificationId
+        && data.orgId == orgId
+        && isValidId(data.recipientId)
+        && isBoundedStr(data.category, 1, 60)
+        && isBoundedStr(data.title, 1, 160)
+        && isBoundedStr(data.message, 1, 600)
+        && data.read is bool;
+    }
+
+    function isValidAutomationRule(data, orgId, ruleId) {
+      return data.keys().hasAll(['id', 'orgId', 'name', 'trigger', 'actionType', 'enabled', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'name', 'trigger', 'conditionField', 'conditionOperator', 'conditionValue', 'actionType', 'actionConfig', 'enabled', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.id == ruleId
+        && data.orgId == orgId
+        && isBoundedStr(data.name, 1, 160)
+        && data.trigger in ['lead_created', 'lead_qualified', 'opportunity_stage_changed', 'opportunity_won', 'task_overdue', 'ticket_created']
+        && data.actionType in ['assign_owner', 'create_opportunity', 'create_task', 'send_notification']
+        && data.enabled is bool
+        && isValidId(data.createdBy);
+    }
+
+    function isValidAutomationExecution(data, orgId, execId) {
+      return data.keys().hasAll(['id', 'orgId', 'ruleId', 'idempotencyKey', 'status', 'summary', 'executedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ruleId', 'idempotencyKey', 'status', 'summary', 'errorMessage', 'executedAt'])
+        && data.id == execId
+        && data.orgId == orgId
+        && isValidId(data.ruleId)
+        && isBoundedStr(data.idempotencyKey, 1, 180)
+        && data.status in ['success', 'skipped', 'error']
+        && isBoundedStr(data.summary, 1, 500);
+    }
+
+    function isValidCrmFile(data, orgId, fileId) {
+      return data.keys().hasAll(['id', 'orgId', 'entityType', 'entityId', 'fileName', 'mimeType', 'sizeBytes', 'storagePath', 'uploadedBy', 'createdAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'entityType', 'entityId', 'fileName', 'mimeType', 'sizeBytes', 'storagePath', 'uploadedBy', 'createdAt'])
+        && data.id == fileId
+        && data.orgId == orgId
+        && data.entityType in ['customer', 'contact', 'lead', 'opportunity', 'ticket', 'activity']
+        && isValidId(data.entityId)
+        && isBoundedStr(data.fileName, 1, 240)
+        && isBoundedStr(data.mimeType, 3, 120)
+        && data.sizeBytes is number && data.sizeBytes > 0 && data.sizeBytes <= 10485760
+        && isBoundedStr(data.storagePath, 1, 500)
+        && data.uploadedBy == request.auth.uid;
+    }
+
+    function isValidAuditLog(data, orgId, logId) {
+      return data.keys().hasAll(['id', 'orgId', 'actorId', 'action', 'resourceType', 'resourceId', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'actorId', 'actorEmail', 'action', 'resourceType', 'resourceId', 'summary', 'createdAt'])
+        && data.id == logId
+        && data.orgId == orgId
+        && data.actorId == request.auth.uid
+        && isBoundedStr(data.action, 1, 100)
+        && isBoundedStr(data.resourceType, 1, 80)
+        && isBoundedStr(data.resourceId, 1, 128)
+        && isBoundedStr(data.summary, 1, 500);
+    }
+
+    // 4. Platform Admins
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isPlatformAdmin() || (isVerifiedUser() && request.auth.uid == userId));
+      allow list: if isPlatformAdmin();
+      allow create, update, delete: if isBootstrappedSuperAdmin() && isValidId(userId);
+    }
+
+    // 5. Private User Profiles (PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isPlatformAdmin() || (isVerifiedUser() && request.auth.uid == userId));
+      allow list: if isPlatformAdmin();
+      allow create: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarUrl', 'timezone', 'theme', 'activeOrgId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 6. Multi-Tenant Organizations
+    match /organizations/{orgId} {
+      allow get: if isValidId(orgId) && isActiveMember(orgId);
+      allow list: if isPlatformAdmin();
+      allow create: if isVerifiedUser() && isValidId(orgId)
+        && isValidOrganization(incoming(), orgId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOrgAdmin(orgId) && isValidId(orgId)
+        && isValidOrganization(incoming(), orgId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'industry', 'website', 'address', 'timezone', 'currency', 'dateFormat', 'numberFormat', 'updatedAt']);
+      allow delete: if isPlatformAdmin() && isValidId(orgId);
+
+      // Memberships (RBAC Source of Truth)
+      match /members/{userId} {
+        allow get: if isValidId(orgId) && isValidId(userId) && (isActiveMember(orgId) || (isVerifiedUser() && request.auth.uid == userId));
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isVerifiedUser() && isValidId(orgId) && isValidId(userId)
+          && isValidMember(incoming(), orgId, userId)
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            isOrgAdmin(orgId) ||
+            (request.auth.uid == userId && incoming().role == 'org_admin'
+              && getAfter(/databases/$(database)/documents/organizations/$(orgId)).data.ownerId == request.auth.uid)
+          );
+        allow update: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(userId)
+          && isValidMember(incoming(), orgId, userId)
+          && incoming().orgId == existing().orgId
+          && incoming().userId == existing().userId
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'title', 'role', 'status', 'managerId', 'updatedAt']);
+        allow delete: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(userId) && userId != request.auth.uid;
+      }
+
+      // Invitations
+      match /invitations/{inviteId} {
+        allow get: if isValidId(orgId) && isValidId(inviteId) && isOrgAdmin(orgId);
+        allow list: if isOrgAdmin(orgId) && existing().orgId == orgId;
+        allow create: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(inviteId)
+          && isValidInvitation(incoming(), orgId, inviteId)
+          && incoming().status == 'pending'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(inviteId)
+          && isValidInvitation(incoming(), orgId, inviteId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(inviteId);
+      }
+
+      // Customers
+      match /customers/{customerId} {
+        allow get: if isValidId(orgId) && isValidId(customerId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isSalesUser(orgId) && isValidId(orgId) && isValidId(customerId)
+          && isValidCustomer(incoming(), orgId, customerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(orgId) && isValidId(customerId)
+          && isValidCustomer(incoming(), orgId, customerId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isSalesManager(orgId) ||
+            (isSalesUser(orgId) && existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId)
+          )
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'industry', 'email', 'phone', 'website', 'address', 'country', 'ownerId', 'customerType', 'status', 'source', 'annualRevenue', 'notes', 'lastInteractionAt', 'updatedAt']);
+        allow delete: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(customerId);
+      }
+
+      // Contacts
+      match /contacts/{contactId} {
+        allow get: if isValidId(orgId) && isValidId(contactId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isSalesUser(orgId) && isValidId(orgId) && isValidId(contactId)
+          && isValidContact(incoming(), orgId, contactId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(orgId) && isValidId(contactId)
+          && isValidContact(incoming(), orgId, contactId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isSalesManager(orgId) ||
+            (isSalesUser(orgId) && existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId)
+          )
+          && incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'firstName', 'lastName', 'email', 'normalizedEmail', 'phone', 'jobTitle', 'department', 'ownerId', 'leadSource', 'status', 'location', 'notes', 'lastContactedAt', 'updatedAt']);
+        allow delete: if isSalesManager(orgId) && isValidId(orgId) && isValidId(contactId);
+      }
+
+      // Leads
+      match /leads/{leadId} {
+        allow get: if isValidId(orgId) && isValidId(leadId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if (isSalesUser(orgId) || isMarketingUser(orgId)) && isValidId(orgId) && isValidId(leadId)
+          && isValidLead(incoming(), orgId, leadId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(orgId) && isValidId(leadId)
+          && isValidLead(incoming(), orgId, leadId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isSalesManager(orgId) || isMarketingUser(orgId) ||
+            (isSalesUser(orgId) && existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId)
+          )
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'company', 'email', 'phone', 'jobTitle', 'source', 'status', 'score', 'ownerId', 'campaignId', 'estimatedValue', 'industry', 'notes', 'convertedCustomerId', 'convertedContactId', 'convertedOpportunityId', 'lastActivityAt', 'updatedAt']);
+        allow delete: if isSalesManager(orgId) && isValidId(orgId) && isValidId(leadId);
+      }
+
+      // Pipelines
+      match /pipelines/{pipelineId} {
+        allow get: if isValidId(orgId) && isValidId(pipelineId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isSalesManager(orgId) && isValidId(orgId) && isValidId(pipelineId)
+          && isValidPipeline(incoming(), orgId, pipelineId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSalesManager(orgId) && isValidId(orgId) && isValidId(pipelineId)
+          && isValidPipeline(incoming(), orgId, pipelineId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'isDefault', 'stageIds', 'updatedAt']);
+        allow delete: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(pipelineId);
+      }
+
+      // Opportunities
+      match /opportunities/{oppId} {
+        allow get: if isValidId(orgId) && isValidId(oppId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isSalesUser(orgId) && isValidId(orgId) && isValidId(oppId)
+          && isValidOpportunity(incoming(), orgId, oppId)
+          && exists(/databases/$(database)/documents/organizations/$(orgId)/customers/$(incoming().customerId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(orgId) && isValidId(oppId)
+          && isValidOpportunity(incoming(), orgId, oppId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isSalesManager(orgId) ||
+            (isSalesUser(orgId) && existing().ownerId == request.auth.uid
+              && !(existing().stage in ['closed_won', 'closed_lost'])
+              && incoming().ownerId == existing().ownerId)
+          )
+          && incoming().diff(existing()).affectedKeys().hasOnly(['pipelineId', 'customerId', 'contactId', 'name', 'stage', 'value', 'probability', 'expectedCloseDate', 'ownerId', 'productCategory', 'lossReason', 'notes', 'closedAt', 'updatedAt']);
+        allow delete: if isSalesManager(orgId) && isValidId(orgId) && isValidId(oppId);
+      }
+
+      // Tasks
+      match /tasks/{taskId} {
+        allow get: if isValidId(orgId) && isValidId(taskId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isActiveMember(orgId) && isValidId(orgId) && isValidId(taskId)
+          && isValidTask(incoming(), orgId, taskId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isActiveMember(orgId) && isValidId(orgId) && isValidId(taskId)
+          && isValidTask(incoming(), orgId, taskId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (isSalesManager(orgId) || existing().assigneeId == request.auth.uid || existing().createdBy == request.auth.uid)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'priority', 'status', 'dueDate', 'assigneeId', 'customerId', 'contactId', 'opportunityId', 'completedAt', 'updatedAt']);
+        allow delete: if isSalesManager(orgId) && isValidId(orgId) && isValidId(taskId);
+      }
+
+      // Activities
+      match /activities/{actId} {
+        allow get: if isValidId(orgId) && isValidId(actId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isActiveMember(orgId) && isValidId(orgId) && isValidId(actId)
+          && isValidActivity(incoming(), orgId, actId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(actId);
+      }
+
+      // Calendar Events
+      match /calendarEvents/{eventId} {
+        allow get: if isValidId(orgId) && isValidId(eventId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isActiveMember(orgId) && isValidId(orgId) && isValidId(eventId)
+          && isValidCalendarEvent(incoming(), orgId, eventId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isActiveMember(orgId) && isValidId(orgId) && isValidId(eventId)
+          && isValidCalendarEvent(incoming(), orgId, eventId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (isSalesManager(orgId) || existing().assigneeId == request.auth.uid)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'startAt', 'endAt', 'timezone', 'assigneeId', 'customerId', 'opportunityId', 'reminderMinutes', 'location', 'updatedAt']);
+        allow delete: if isActiveMember(orgId) && isValidId(orgId) && isValidId(eventId)
+          && (isOrgAdmin(orgId) || existing().assigneeId == request.auth.uid);
+      }
+
+      // Campaigns
+      match /campaigns/{campaignId} {
+        allow get: if isValidId(orgId) && isValidId(campaignId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isMarketingUser(orgId) && isValidId(orgId) && isValidId(campaignId)
+          && isValidCampaign(incoming(), orgId, campaignId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isMarketingUser(orgId) && isValidId(orgId) && isValidId(campaignId)
+          && isValidCampaign(incoming(), orgId, campaignId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'status', 'startDate', 'endDate', 'targetAudience', 'budget', 'expectedRevenue', 'actualRevenue', 'ownerId', 'updatedAt']);
+        allow delete: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(campaignId);
+      }
+
+      // Support Tickets & Comments
+      match /supportTickets/{ticketId} {
+        allow get: if isValidId(orgId) && isValidId(ticketId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isActiveMember(orgId) && isValidId(orgId) && isValidId(ticketId)
+          && isValidSupportTicket(incoming(), orgId, ticketId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if (isSupportUser(orgId) || isSalesManager(orgId)) && isValidId(orgId) && isValidId(ticketId)
+          && isValidSupportTicket(incoming(), orgId, ticketId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'description', 'category', 'priority', 'status', 'customerId', 'contactId', 'assigneeId', 'resolution', 'updatedAt']);
+        allow delete: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(ticketId);
+
+        match /comments/{commentId} {
+          allow get: if isValidId(orgId) && isValidId(ticketId) && isValidId(commentId) && isActiveMember(orgId);
+          allow list: if isActiveMember(orgId) && existing().orgId == orgId && existing().ticketId == ticketId;
+          allow create: if isActiveMember(orgId) && isValidId(orgId) && isValidId(ticketId) && isValidId(commentId)
+            && isValidSupportComment(incoming(), orgId, ticketId, commentId)
+            && incoming().createdAt == request.time;
+          allow update, delete: if false;
+        }
+      }
+
+      // Notifications (Recipient-Isolated)
+      match /notifications/{notificationId} {
+        allow get: if isValidId(orgId) && isValidId(notificationId) && isActiveMember(orgId)
+          && existing().recipientId == request.auth.uid;
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId
+          && existing().recipientId == request.auth.uid;
+        allow create: if isActiveMember(orgId) && isValidId(orgId) && isValidId(notificationId)
+          && isValidNotification(incoming(), orgId, notificationId)
+          && incoming().createdAt == request.time;
+        allow update: if isActiveMember(orgId) && isValidId(orgId) && isValidId(notificationId)
+          && isValidNotification(incoming(), orgId, notificationId)
+          && existing().recipientId == request.auth.uid
+          && incoming().orgId == existing().orgId
+          && incoming().recipientId == existing().recipientId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isActiveMember(orgId) && isValidId(orgId) && isValidId(notificationId)
+          && existing().recipientId == request.auth.uid;
+      }
+
+      // Automation Rules & Executions
+      match /automationRules/{ruleId} {
+        allow get: if isValidId(orgId) && isValidId(ruleId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(ruleId)
+          && isValidAutomationRule(incoming(), orgId, ruleId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(ruleId)
+          && isValidAutomationRule(incoming(), orgId, ruleId)
+          && incoming().orgId == existing().orgId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'trigger', 'conditionField', 'conditionOperator', 'conditionValue', 'actionType', 'actionConfig', 'enabled', 'updatedAt']);
+        allow delete: if isOrgAdmin(orgId) && isValidId(orgId) && isValidId(ruleId);
+      }
+
+      match /automationExecutions/{execId} {
+        allow get: if isValidId(orgId) && isValidId(execId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isActiveMember(orgId) && isValidId(orgId) && isValidId(execId)
+          && isValidAutomationExecution(incoming(), orgId, execId)
+          && incoming().executedAt == request.time;
+        allow update, delete: if false;
+      }
+
+      // File Attachment Metadata
+      match /files/{fileId} {
+        allow get: if isValidId(orgId) && isValidId(fileId) && isActiveMember(orgId);
+        allow list: if isActiveMember(orgId) && existing().orgId == orgId;
+        allow create: if isActiveMember(orgId) && isValidId(orgId) && isValidId(fileId)
+          && isValidCrmFile(incoming(), orgId, fileId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(orgId) && isValidId(fileId)
+          && (isOrgAdmin(orgId) || (isActiveMember(orgId) && existing().uploadedBy == request.auth.uid));
+      }
+
+      // Immutable Audit Logs
+      match /auditLogs/{logId} {
+        allow get: if isValidId(orgId) && isValidId(logId) && isOrgAdmin(orgId);
+        allow list: if isOrgAdmin(orgId) && existing().orgId == orgId;
+        allow create: if isActiveMember(orgId) && isValidId(orgId) && isValidId(logId)
+          && isValidAuditLog(incoming(), orgId, logId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

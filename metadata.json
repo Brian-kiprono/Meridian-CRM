@@ -1,0 +1,6 @@
+{
+  "name": "Meridian CRM",
+  "description": "Enterprise multi-tenant Customer Relationship Management SaaS platform with sales pipelines, Customer 360, RBAC, automation engine, and Firebase/Demo dual-mode architecture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

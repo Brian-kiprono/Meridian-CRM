@@ -1,0 +1,2213 @@
+# PROJECT: ENTERPRISE CRM PLATFORM
+## A Complete, Modern, Intelligent, Production-Ready Customer Relationship Management SaaS Platform
+
+### THE MISSION
+
+I want you to build an exceptionally sophisticated, fully functional, enterprise-grade Customer Relationship Management (CRM) platform.
+
+Take inspiration from the capabilities, organizational structure, professional workflows, and business functionality of Salesforce, HubSpot, and other leading enterprise CRM solutions.
+
+However, create an entirely original product with its own identity, interface, design system, architecture, user experience, and implementation.
+
+Do not copy Salesforce's branding, proprietary interface, visual identity, or proprietary assets.
+
+This must not be an ordinary dashboard template.
+
+I want an actual software product that resembles something a real company could purchase, deploy, configure, and use to manage its entire customer relationship and sales operation.
+
+The platform should support businesses ranging from small teams to growing organizations and larger enterprises.
+
+It must be exceptionally well-designed, professionally engineered, highly secure, lightweight, responsive, maintainable, and production-oriented.
+
+I want you to use as much reasoning, planning, engineering effort, and available development time as necessary to produce the most complete and polished implementation possible.
+
+Do not rush.
+
+Do not sacrifice quality for speed.
+
+Do not stop after creating a beautiful dashboard.
+
+Build the actual working application, including the frontend, backend architecture, database integration, authentication, authorization, business logic, validation, data management, and deployment configuration.
+
+Where an external service, API, credential, or account is necessary, implement the integration architecture properly and tell me exactly what is required.
+
+If something cannot operate without external credentials, build the complete integration interface and configuration mechanism without pretending the service is connected.
+
+The ultimate objective is to deliver a working, professional CRM platform that can be run immediately in Visual Studio Code, tested locally, pushed to GitHub, and deployed to Vercel or Netlify.
+
+---
+
+# 1. PRODUCT IDENTITY AND CREATIVE DIRECTION
+
+First, establish an original identity for the CRM.
+
+The product should feel like a premium enterprise SaaS platform.
+
+Create an appropriate professional product name and use it consistently throughout the application.
+
+The name should be short, memorable, modern, and suitable for a commercial software business.
+
+Do not use Salesforce or HubSpot as the product name.
+
+### Visual direction
+
+Create a sophisticated enterprise interface with:
+
+- Excellent visual hierarchy.
+- Beautiful typography.
+- Carefully selected colors.
+- Consistent spacing.
+- Elegant cards.
+- Sophisticated data tables.
+- Beautiful charts.
+- Subtle animations.
+- Premium navigation.
+- Clean forms.
+- Beautiful dialogs.
+- Excellent empty states.
+- Thoughtful loading states.
+- Consistent interaction feedback.
+
+The interface should feel modern, intelligent, and exceptionally well organized.
+
+It must be visually impressive without being unnecessarily flashy.
+
+Avoid:
+
+- Excessive gradients.
+- Excessive glassmorphism.
+- Excessive shadows.
+- Unnecessary animations.
+- Oversized interface elements.
+- Cluttered dashboards.
+- Excessively rounded components.
+- Unnecessary decorative illustrations.
+- Excessive whitespace that wastes screen space.
+
+Use a carefully balanced design language.
+
+### Theme system
+
+Implement:
+
+- Light mode.
+- Dark mode.
+- System theme preference.
+- Persistent theme selection.
+- Consistent component styling across themes.
+
+The light theme should feel exceptionally clean and professional.
+
+The dark theme should be sophisticated, comfortable, and readable.
+
+Do not allow individual pages to develop inconsistent styles.
+
+Establish a centralized design system with reusable design tokens.
+
+---
+
+# 2. TECHNOLOGY STACK AND ARCHITECTURE
+
+Use a modern, reliable, production-friendly stack.
+
+Preferred technologies:
+
+### Frontend
+
+- Next.js with App Router.
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Reusable component architecture.
+- Lucide React icons.
+
+### Backend
+
+- Next.js server-side functionality.
+- Server Actions or Route Handlers where appropriate.
+- Firebase Admin SDK for trusted server-side operations where needed.
+- Secure service abstractions.
+
+### Database
+
+- Firebase Cloud Firestore.
+
+### Authentication
+
+- Firebase Authentication.
+
+Support:
+
+- Email and password.
+- Password reset.
+- Email verification.
+- Google authentication where configured.
+- Secure session management.
+
+### File storage
+
+- Firebase Storage.
+
+### Data visualization
+
+- Recharts.
+
+### Forms and validation
+
+- React Hook Form.
+- Zod.
+
+### State management
+
+- React state for local component behavior.
+- Zustand only where shared application state genuinely requires it.
+- TanStack Query where server-state management provides a clear benefit.
+
+### Testing
+
+- Vitest.
+- React Testing Library.
+- Playwright.
+
+### Code quality
+
+- TypeScript strict mode.
+- ESLint.
+- Prettier.
+
+Use stable, compatible versions.
+
+Verify package compatibility before implementation.
+
+Avoid unnecessary dependencies.
+
+Do not introduce complicated architecture just to make the project appear sophisticated.
+
+Choose the simplest reliable solution for each requirement.
+
+---
+
+# 3. ARCHITECTURE MUST SUPPORT BOTH DEMO AND REAL PRODUCTION BACKENDS
+
+This is extremely important.
+
+I might not have Firebase credentials, API keys, external service accounts, or backend configuration available immediately.
+
+Nevertheless, I want the entire application implemented with a real production architecture in mind.
+
+Create two clearly separated operating modes.
+
+## MODE A: LOCAL DEMO MODE
+
+The application must run immediately after installation without requiring Firebase credentials.
+
+Implement:
+
+- Realistic sample data.
+- Working navigation.
+- Functional forms.
+- Functional CRUD operations.
+- Search.
+- Filtering.
+- Sorting.
+- Pagination.
+- Dashboard calculations.
+- Pipeline management.
+- Reporting.
+- Persistent development data.
+
+Use an appropriate local development data adapter.
+
+IndexedDB may be used for persistent local demo data.
+
+Use realistic seed data representing an actual business.
+
+Clearly identify demo mode within the interface.
+
+Never represent demo authentication or local data as production-secure authentication or cloud storage.
+
+Provide a reset-demo-data mechanism.
+
+## MODE B: PRODUCTION BACKEND MODE
+
+Implement the actual Firebase integration.
+
+Use:
+
+- Firebase Authentication.
+- Cloud Firestore.
+- Firebase Storage.
+- Firestore Security Rules.
+- Firebase Storage Security Rules.
+- Trusted server-side operations where appropriate.
+
+Create proper repository and service abstractions.
+
+The application must not require a complete rewrite when switching from demo mode to Firebase.
+
+Use an environment-based configuration system.
+
+For example:
+
+CRM_DATA_MODE=demo
+
+or
+
+CRM_DATA_MODE=firebase
+
+Validate the selected configuration during application startup.
+
+If Firebase mode is selected without required credentials, display a useful configuration error rather than silently falling back to demo mode.
+
+The backend and frontend must remain properly separated.
+
+Never allow the browser to perform operations that should only be performed by a trusted server.
+
+---
+
+# 4. AUTHENTICATION AND ACCOUNT MANAGEMENT
+
+Build a complete authentication experience.
+
+Include:
+
+1. Login.
+2. Registration.
+3. Logout.
+4. Forgot password.
+5. Password reset.
+6. Email verification.
+7. Google sign-in where configured.
+8. Session persistence.
+9. Protected routes.
+10. Authentication state handling.
+11. Account profile.
+12. Account settings.
+
+Create an excellent authentication interface.
+
+The authentication experience should feel like a premium enterprise application.
+
+### Registration
+
+Collect only necessary information:
+
+- Full name.
+- Work email.
+- Password.
+- Organization name where applicable.
+
+Validate all inputs.
+
+Use appropriate password policies.
+
+Never store passwords in plain text.
+
+Never build a fake authentication mechanism and present it as production authentication.
+
+### Organization support
+
+Design the platform around organizations or workspaces.
+
+Each organization must have logically isolated records.
+
+Users belonging to one organization must never gain access to another organization's private data.
+
+Implement organization membership and invitations.
+
+---
+
+# 5. ROLE-BASED ACCESS CONTROL
+
+This is a core enterprise requirement.
+
+Implement real role-based permissions.
+
+Suggested roles:
+
+### Super Administrator
+
+- Platform-level management.
+- Organization management.
+- Platform configuration.
+- Administrative oversight.
+
+### Organization Administrator
+
+- Manage organization settings.
+- Manage users.
+- Assign roles.
+- Manage permissions.
+- View organization-wide records.
+- Configure business settings.
+
+### Sales Manager
+
+- View team performance.
+- Manage sales pipelines.
+- Assign leads.
+- Manage opportunities.
+- Access team reports.
+
+### Sales Representative
+
+- Manage assigned leads.
+- Manage assigned contacts.
+- Update opportunities.
+- Record activities.
+- Manage personal tasks.
+
+### Marketing Manager
+
+- Manage campaigns.
+- Access campaign analytics.
+- Manage marketing-related leads.
+
+### Support Agent
+
+- Manage customer support cases.
+- Access assigned customer records.
+- Record customer interactions.
+
+Create a centralized permission system.
+
+Do not rely on hiding buttons to enforce security.
+
+Every sensitive action must be authorized on the server.
+
+Use Firestore Security Rules to enforce organization-level data isolation and access policies.
+
+Create a clear permissions matrix.
+
+Allow administrators to manage roles without giving users unrestricted administrative privileges.
+
+---
+
+# 6. MAIN APPLICATION DASHBOARD
+
+Build an exceptionally polished executive dashboard.
+
+The dashboard should immediately communicate the state of the business.
+
+Include:
+
+### Key performance indicators
+
+- Total customers.
+- Total contacts.
+- Total leads.
+- Qualified leads.
+- Active opportunities.
+- Total pipeline value.
+- Won revenue.
+- Lost opportunities.
+- Conversion rate.
+- Outstanding tasks.
+- Upcoming activities.
+
+### Charts
+
+Create beautiful, informative visualizations:
+
+- Revenue over time.
+- Lead acquisition trends.
+- Sales pipeline distribution.
+- Opportunity conversion.
+- Sales performance by representative.
+- Revenue by product.
+- Customer acquisition sources.
+- Monthly and quarterly performance.
+
+### Dashboard functionality
+
+Support:
+
+- Date range filters.
+- Custom date ranges.
+- Team filters.
+- Pipeline filters.
+- Data refresh.
+- Export where appropriate.
+- Responsive chart layouts.
+
+All dashboard numbers must be calculated from actual application data.
+
+Do not hardcode chart values into the production dashboard.
+
+For demo mode, derive figures from the seeded sample data.
+
+Include loading, empty, and error states.
+
+---
+
+# 7. CUSTOMER MANAGEMENT
+
+Build a complete customer management module.
+
+Customers are central to the CRM.
+
+Support:
+
+- Create customer.
+- View customer.
+- Edit customer.
+- Delete or archive customer.
+- Search customers.
+- Filter customers.
+- Sort customers.
+- Assign account owners.
+- Categorize customers.
+- Export permitted records.
+
+Customer information should include:
+
+- Customer name.
+- Organization.
+- Industry.
+- Email.
+- Phone.
+- Website.
+- Address.
+- Country.
+- Account owner.
+- Customer type.
+- Customer status.
+- Customer source.
+- Annual revenue where appropriate.
+- Created date.
+- Last interaction.
+- Notes.
+
+Create an excellent customer detail page.
+
+It should contain:
+
+- Overview.
+- Related contacts.
+- Related opportunities.
+- Activities.
+- Notes.
+- Files.
+- Communication history.
+- Tasks.
+- Timeline.
+
+Implement relationships correctly.
+
+Do not duplicate information unnecessarily.
+
+---
+
+# 8. CONTACT MANAGEMENT
+
+Create a comprehensive contact management module.
+
+Support:
+
+- Contact creation.
+- Contact editing.
+- Contact deletion.
+- Contact archiving.
+- Search.
+- Filtering.
+- Sorting.
+- Assignment.
+- Import.
+- Export.
+
+Contact fields:
+
+- First name.
+- Last name.
+- Email.
+- Phone.
+- Job title.
+- Department.
+- Associated company.
+- Account owner.
+- Lead source.
+- Contact status.
+- Location.
+- Notes.
+- Created date.
+- Last contacted date.
+
+Support multiple contacts associated with one customer organization.
+
+Create duplicate detection.
+
+At minimum, detect likely duplicates using normalized email addresses and appropriate business logic.
+
+Provide a safe merge mechanism where practical.
+
+---
+
+# 9. LEAD MANAGEMENT
+
+Implement a complete lead management system.
+
+A lead represents a potential customer.
+
+Support:
+
+- Create leads.
+- Import leads.
+- Assign leads.
+- Reassign leads.
+- Qualify leads.
+- Disqualify leads.
+- Convert leads.
+- Archive leads.
+- Search leads.
+- Filter leads.
+- Sort leads.
+
+Lead information:
+
+- Lead name.
+- Company.
+- Email.
+- Phone.
+- Job title.
+- Lead source.
+- Lead status.
+- Lead score.
+- Assigned representative.
+- Estimated value.
+- Industry.
+- Notes.
+- Created date.
+- Last activity.
+
+Lead statuses should include:
+
+- New.
+- Contacted.
+- Engaged.
+- Qualified.
+- Unqualified.
+- Converted.
+
+Implement lead conversion properly.
+
+When converting a lead, create or associate the appropriate contact, customer account, and opportunity without accidentally creating duplicates.
+
+Keep an auditable conversion record.
+
+---
+
+# 10. SALES PIPELINE AND OPPORTUNITY MANAGEMENT
+
+This must be one of the strongest parts of the platform.
+
+Create a visually impressive and genuinely functional sales pipeline.
+
+Support:
+
+- Multiple pipelines.
+- Custom pipeline stages.
+- Opportunity creation.
+- Opportunity editing.
+- Opportunity assignment.
+- Opportunity movement.
+- Opportunity closing.
+- Opportunity value.
+- Expected closing date.
+- Probability.
+- Sales forecasting.
+
+Default stages:
+
+1. Prospecting.
+2. Qualification.
+3. Needs Analysis.
+4. Proposal.
+5. Negotiation.
+6. Closed Won.
+7. Closed Lost.
+
+Create an interactive Kanban pipeline.
+
+Users should be able to move opportunities between stages using drag and drop.
+
+The operation must persist.
+
+Implement safeguards against invalid stage transitions.
+
+Display:
+
+- Opportunity name.
+- Customer.
+- Value.
+- Assigned representative.
+- Stage.
+- Expected closing date.
+- Probability.
+
+Include pipeline analytics.
+
+Calculate weighted pipeline value using opportunity values and probabilities.
+
+Provide filters for:
+
+- Owner.
+- Stage.
+- Date range.
+- Value.
+- Customer.
+- Pipeline.
+
+Include opportunity detail pages with activity history and associated contacts.
+
+---
+
+# 11. TASK AND ACTIVITY MANAGEMENT
+
+Build a comprehensive task and activity management system.
+
+Support:
+
+- Create tasks.
+- Assign tasks.
+- Edit tasks.
+- Complete tasks.
+- Reopen tasks.
+- Set priorities.
+- Set due dates.
+- Add descriptions.
+- Associate tasks with customers.
+- Associate tasks with contacts.
+- Associate tasks with opportunities.
+
+Task priorities:
+
+- Low.
+- Normal.
+- High.
+- Urgent.
+
+Task statuses:
+
+- Not Started.
+- In Progress.
+- Completed.
+- Cancelled.
+
+Create an activity timeline.
+
+Support activity types:
+
+- Calls.
+- Meetings.
+- Emails.
+- Notes.
+- Follow-ups.
+- Tasks.
+
+Display upcoming activities and overdue tasks.
+
+Include a calendar view.
+
+Make task creation and completion extremely straightforward.
+
+---
+
+# 12. CALENDAR AND SCHEDULING
+
+Create a functional calendar.
+
+Support:
+
+- Monthly view.
+- Weekly view.
+- Daily view.
+- Event creation.
+- Event editing.
+- Event deletion.
+- Event assignment.
+- Reminders.
+- Customer association.
+- Meeting descriptions.
+
+Implement sensible timezone handling.
+
+Do not assume every organization operates in the same timezone.
+
+Allow users to configure their timezone.
+
+If external calendar integration is unavailable, provide a complete internal calendar and an appropriate adapter architecture for future Google Calendar or Microsoft Outlook integration.
+
+Do not claim external synchronization exists until actually configured.
+
+---
+
+# 13. COMMUNICATION AND CUSTOMER HISTORY
+
+Build a unified customer interaction history.
+
+A customer record should provide a clear timeline of relevant interactions.
+
+Include:
+
+- Calls.
+- Meetings.
+- Emails.
+- Notes.
+- Tasks.
+- Status changes.
+- Opportunity updates.
+- File attachments.
+
+Create an architecture for future email integration.
+
+Potential integrations:
+
+- Gmail.
+- Microsoft Outlook.
+- Transactional email services.
+
+If API access is unavailable, implement manual activity logging and a clean integration configuration page.
+
+Never fabricate sent emails.
+
+Never display a successful email delivery status unless an actual provider confirms it.
+
+---
+
+# 14. SALES AND MARKETING CAMPAIGNS
+
+Create a campaign management module.
+
+Support:
+
+- Campaign creation.
+- Campaign editing.
+- Campaign status.
+- Campaign type.
+- Campaign dates.
+- Target audience.
+- Budget.
+- Expected revenue.
+- Actual results.
+- Associated leads.
+
+Campaign types:
+
+- Email.
+- Social media.
+- Advertising.
+- Events.
+- Referral.
+- Content marketing.
+- Other.
+
+Display campaign analytics.
+
+Support lead attribution.
+
+Keep attribution logic understandable and configurable.
+
+If actual email marketing or advertising APIs are not configured, provide internal campaign tracking without pretending to send messages or launch advertisements.
+
+---
+
+# 15. CUSTOMER SUPPORT AND CASE MANAGEMENT
+
+Build a useful customer support module.
+
+Support:
+
+- Ticket creation.
+- Ticket assignment.
+- Ticket priority.
+- Ticket status.
+- Ticket categorization.
+- Customer association.
+- Contact association.
+- Internal notes.
+- Resolution details.
+- Creation date.
+- Last updated date.
+
+Ticket statuses:
+
+- New.
+- Open.
+- Pending.
+- Resolved.
+- Closed.
+
+Ticket priorities:
+
+- Low.
+- Normal.
+- High.
+- Critical.
+
+Create:
+
+- Ticket listing.
+- Ticket details.
+- Filters.
+- Search.
+- Status management.
+- Assignment management.
+- Support performance reporting.
+
+Implement an internal comment system.
+
+Internal notes must never be exposed to customers through public interfaces.
+
+---
+
+# 16. TEAM AND USER MANAGEMENT
+
+Create a complete organization team management module.
+
+Administrators should be able to:
+
+- Invite team members.
+- View team members.
+- Edit user roles.
+- Suspend access.
+- Reactivate access.
+- Remove organization membership.
+- Assign managers.
+- View individual performance.
+
+Implement invitation workflows.
+
+Invitation tokens must be securely generated, time-limited, and single-use.
+
+Never expose invitation secrets unnecessarily.
+
+Create a team performance dashboard.
+
+Show appropriate metrics for:
+
+- Leads handled.
+- Opportunities created.
+- Deals won.
+- Revenue generated.
+- Tasks completed.
+- Conversion rates.
+
+Respect role-based visibility.
+
+---
+
+# 17. REPORTING AND BUSINESS ANALYTICS
+
+Build a real reporting module.
+
+Include reports for:
+
+- Sales performance.
+- Lead generation.
+- Lead conversion.
+- Revenue.
+- Pipeline.
+- Customer acquisition.
+- Campaign performance.
+- Team productivity.
+- Support performance.
+- Task completion.
+
+Provide:
+
+- Date filters.
+- Custom ranges.
+- Relevant grouping.
+- Sorting.
+- Visual charts.
+- Tabular reports.
+- Export to CSV.
+- Print-friendly layouts.
+
+Reports must use actual stored records.
+
+Make report calculations consistent with dashboard calculations.
+
+Use centralized business logic to avoid inconsistent metrics across pages.
+
+Do not expose records beyond the user's permissions.
+
+---
+
+# 18. AUTOMATION ENGINE
+
+Create a practical CRM automation system.
+
+Users with appropriate permissions should be able to configure automation rules.
+
+Examples:
+
+WHEN a new lead is created:
+Assign it to a designated representative.
+
+WHEN a lead becomes qualified:
+Create an opportunity.
+
+WHEN an opportunity becomes Closed Won:
+Create an associated follow-up task.
+
+WHEN a task becomes overdue:
+Generate an in-app notification.
+
+WHEN a support ticket is created:
+Assign it according to a configured rule.
+
+WHEN an opportunity reaches a specified stage:
+Notify the assigned manager.
+
+Automation must have:
+
+- Trigger.
+- Conditions.
+- Actions.
+- Enabled/disabled state.
+- Execution history.
+- Error reporting.
+
+Use server-side execution for trusted business operations.
+
+Avoid relying on the browser remaining open for important automation.
+
+Implement idempotency to prevent duplicate actions.
+
+If a reliable scheduled execution environment is unavailable, implement event-triggered automation first and create an adapter for future scheduled jobs.
+
+Do not pretend unsupported automation is running.
+
+---
+
+# 19. NOTIFICATIONS
+
+Build a centralized notification system.
+
+Support notifications for:
+
+- New lead assignments.
+- Opportunity updates.
+- Task assignments.
+- Upcoming deadlines.
+- Overdue tasks.
+- Support ticket assignments.
+- Team invitations.
+- Important automation events.
+
+Implement:
+
+- Read/unread state.
+- Mark as read.
+- Mark all as read.
+- Notification preferences.
+- Notification history.
+
+Start with in-app notifications.
+
+Design an extension architecture for email and push notifications.
+
+---
+
+# 20. FILE AND DOCUMENT MANAGEMENT
+
+Integrate file management with Firebase Storage in production mode.
+
+Allow authorized users to attach files to:
+
+- Customer records.
+- Contacts.
+- Leads.
+- Opportunities.
+- Support tickets.
+- Activities.
+
+Implement:
+
+- File upload.
+- File listing.
+- File download.
+- File deletion.
+- File metadata.
+- Upload progress.
+- File size validation.
+- File type validation.
+
+Enforce permissions.
+
+Use secure storage access rules.
+
+Do not make private CRM files publicly accessible by default.
+
+Use short-lived authorized access mechanisms where appropriate.
+
+Never trust the file extension alone.
+
+---
+
+# 21. GLOBAL SEARCH
+
+Implement a useful global search system.
+
+Users should be able to search across:
+
+- Customers.
+- Contacts.
+- Leads.
+- Opportunities.
+- Tasks.
+- Support tickets.
+
+Show grouped search results.
+
+Respect permissions.
+
+Support keyboard navigation.
+
+Include useful search feedback.
+
+Debounce input where appropriate.
+
+Do not query every collection on every keystroke.
+
+Use indexed queries and a scalable search architecture.
+
+Design an adapter for a dedicated search provider if the business grows.
+
+---
+
+# 22. IMPORT AND EXPORT
+
+Build practical data import and export functionality.
+
+Import support:
+
+- CSV files.
+- Customer records.
+- Contact records.
+- Lead records.
+- Appropriate field mapping.
+
+Implement:
+
+- File validation.
+- Preview before import.
+- Column mapping.
+- Required-field validation.
+- Duplicate detection.
+- Error reporting.
+- Import summary.
+
+Never silently discard invalid records.
+
+Export support:
+
+- CSV.
+- Filtered records.
+- Permission-aware exports.
+- Clear export feedback.
+
+Avoid exposing sensitive data through unrestricted downloads.
+
+For large datasets, use appropriate server-side processing.
+
+---
+
+# 23. SETTINGS AND ORGANIZATION CONFIGURATION
+
+Create a complete settings area.
+
+### Personal settings
+
+- Name.
+- Email.
+- Profile image.
+- Password management.
+- Timezone.
+- Language preference where supported.
+- Theme.
+- Notification preferences.
+
+### Organization settings
+
+- Organization name.
+- Logo.
+- Website.
+- Industry.
+- Address.
+- Timezone.
+- Default currency.
+- Date format.
+- Number format.
+
+### CRM settings
+
+- Lead statuses.
+- Opportunity stages.
+- Pipeline configuration.
+- Task priorities.
+- Customer categories.
+- Custom fields where practical.
+
+### Security settings
+
+- User sessions.
+- Account security.
+- Role management.
+- Audit history.
+
+Keep settings changes validated and permission-controlled.
+
+---
+
+# 24. AUDIT LOGGING AND ENTERPRISE ACCOUNTABILITY
+
+Implement an audit log for important operations.
+
+Record appropriate events such as:
+
+- User login events.
+- User invitations.
+- Role changes.
+- Record creation.
+- Record updates.
+- Record deletion.
+- Opportunity stage changes.
+- Permission changes.
+- Important settings changes.
+- Data exports.
+
+Audit records should include:
+
+- Actor.
+- Organization.
+- Action.
+- Affected resource.
+- Timestamp.
+- Relevant metadata.
+
+Do not allow ordinary users to edit or delete audit history.
+
+Use trusted server-side audit creation.
+
+Do not log passwords, authentication tokens, private credentials, or unnecessary sensitive information.
+
+---
+
+# 25. DATABASE DESIGN
+
+Design the database carefully before implementing data access.
+
+Create a consistent, documented data model.
+
+Suggested entities:
+
+- organizations
+- users
+- memberships
+- invitations
+- customers
+- contacts
+- leads
+- opportunities
+- pipelines
+- pipeline_stages
+- tasks
+- activities
+- calendar_events
+- campaigns
+- support_tickets
+- support_comments
+- notifications
+- automation_rules
+- automation_executions
+- files
+- custom_fields
+- audit_logs
+
+Use appropriate relationships and references.
+
+For Firestore:
+
+- Plan collection structures carefully.
+- Use organization-scoped paths or equivalent strict tenant boundaries.
+- Define required composite indexes.
+- Avoid unbounded arrays.
+- Avoid oversized documents.
+- Use cursor-based pagination.
+- Use batched writes and transactions where appropriate.
+- Avoid unnecessary document reads.
+- Prevent duplicate business operations.
+- Document denormalization decisions.
+- Plan for data growth.
+
+Use server timestamps where appropriate.
+
+Validate data at every trusted write boundary.
+
+Create database migration or initialization documentation.
+
+Do not rely on frontend validation alone.
+
+---
+
+# 26. MULTI-TENANT SECURITY
+
+This is one of the most important requirements.
+
+The application must be designed as a multi-tenant SaaS platform.
+
+Different companies must have isolated workspaces.
+
+For example:
+
+Company A must never access Company B's:
+
+- Customers.
+- Contacts.
+- Leads.
+- Opportunities.
+- Tasks.
+- Files.
+- Reports.
+- Users.
+- Notifications.
+- Audit logs.
+
+Implement tenant isolation at the database and server authorization levels.
+
+Do not trust organization IDs provided by the browser.
+
+Derive authorized organization membership from the authenticated user's trusted session and server-side membership records.
+
+Validate access on every sensitive operation.
+
+Write and test Firestore Security Rules.
+
+Create tests that explicitly attempt cross-organization access.
+
+Unauthorized access must be denied.
+
+Do not treat obscure URLs or hidden interface elements as security.
+
+---
+
+# 27. SECURITY ENGINEERING — ABSOLUTE PRIORITY
+
+Security must be considered throughout the application, not added at the end.
+
+Implement appropriate protections.
+
+### Authentication security
+
+- Secure authentication flows.
+- Proper session handling.
+- Password reset security.
+- Email verification.
+- Account state validation.
+- Session expiration where appropriate.
+- Secure logout.
+- Server-side identity verification.
+
+### Authorization security
+
+- Role-based access.
+- Organization isolation.
+- Server-side permission checks.
+- Resource-level authorization.
+- Protected administrative operations.
+
+### Input security
+
+- Zod validation.
+- Server-side validation.
+- Safe output rendering.
+- Protection against injection.
+- Safe URL handling.
+- File upload validation.
+
+### Web security
+
+- Appropriate Content Security Policy.
+- HTTPS.
+- HSTS where supported.
+- X-Content-Type-Options.
+- Referrer-Policy.
+- Appropriate Permissions-Policy.
+- CSRF protection where applicable.
+- Secure cookie configuration.
+- Rate limiting for sensitive endpoints.
+- Safe error responses.
+
+### Secret management
+
+Never expose:
+
+- Private API keys.
+- Firebase Admin credentials.
+- Service account private keys.
+- Database administrative credentials.
+- Email provider secrets.
+- Payment secrets.
+- Private tokens.
+- Signing secrets.
+
+Never commit secrets to GitHub.
+
+Use environment variables.
+
+Create a comprehensive .env.example containing placeholder variable names, never real credentials.
+
+Remember that Firebase web configuration is designed to be used in browser applications, but its public availability does not replace Security Rules and proper authorization.
+
+Keep privileged credentials exclusively on trusted server infrastructure.
+
+Do not place secret environment variables in NEXT_PUBLIC variables.
+
+### Dependency security
+
+- Use reputable packages.
+- Avoid unnecessary packages.
+- Check dependency vulnerabilities.
+- Avoid abandoned dependencies.
+- Pin or lock dependencies appropriately.
+- Document security-sensitive integrations.
+
+### Privacy
+
+Collect only necessary information.
+
+Provide appropriate data retention and deletion mechanisms.
+
+Avoid unnecessary visitor tracking.
+
+Design the system with applicable privacy and data protection requirements in mind.
+
+Do not claim legal compliance without actually assessing the relevant requirements.
+
+---
+
+# 28. PERFORMANCE AND LIGHTWEIGHT ENGINEERING
+
+The platform must be exceptionally lightweight and fast.
+
+Do not confuse a sophisticated enterprise product with a heavy product.
+
+I want a premium experience that remains responsive even on ordinary computers and mobile devices.
+
+Prioritize:
+
+- Fast initial rendering.
+- Server-side rendering where appropriate.
+- Server Components where appropriate.
+- Small client-side bundles.
+- Code splitting.
+- Lazy loading.
+- Efficient database queries.
+- Pagination.
+- Caching where safe.
+- Optimized images.
+- Minimal dependencies.
+- Reusable components.
+- Efficient chart rendering.
+- Proper cleanup of subscriptions and listeners.
+
+Do not load every CRM module simultaneously.
+
+Lazy-load heavier features.
+
+Do not fetch entire database collections when only a small page of records is needed.
+
+Avoid unnecessary polling.
+
+Use pagination and indexed queries.
+
+Avoid unnecessary React re-renders.
+
+Do not put all application state into one enormous global store.
+
+Use optimistic updates only when rollback and error handling are properly implemented.
+
+Use loading skeletons that match the actual interface.
+
+Avoid long blank loading screens.
+
+Implement proper empty states.
+
+Optimize tables with large record counts.
+
+Use virtualization when genuinely needed.
+
+Use performance profiling rather than guessing.
+
+Aim for excellent Core Web Vitals and strong Lighthouse performance without compromising security or functionality.
+
+Do not sacrifice important functionality merely to achieve an artificial benchmark.
+
+---
+
+# 29. RESPONSIVE DESIGN
+
+The CRM must work on:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Smartphone.
+
+Desktop should provide the complete enterprise experience.
+
+Mobile should adapt intelligently.
+
+Do not merely compress desktop tables until they become unreadable.
+
+On smaller devices:
+
+- Use responsive navigation.
+- Use compact data presentations.
+- Use horizontal scrolling only when appropriate.
+- Use mobile-friendly record detail layouts.
+- Use touch-friendly controls.
+- Keep forms readable.
+- Adapt charts.
+- Preserve important actions.
+- Avoid overlapping menus.
+- Avoid inaccessible dialogs.
+
+Test common viewport sizes.
+
+Ensure the application remains useful on smaller screens.
+
+---
+
+# 30. USER EXPERIENCE AND INTERACTION QUALITY
+
+Every screen must be carefully considered.
+
+Implement complete states for:
+
+- Initial loading.
+- Data loading.
+- Empty records.
+- Failed requests.
+- Successful operations.
+- Validation failures.
+- Permission denial.
+- Offline conditions.
+- Expired sessions.
+- Missing configuration.
+
+Every button must perform a real action.
+
+Every form must validate.
+
+Every table must have functional controls.
+
+Every navigation item must lead somewhere meaningful.
+
+Every dialog must open and close correctly.
+
+Every dropdown must work.
+
+Every search box must search.
+
+Every filter must filter.
+
+Every export button must export.
+
+Every chart must display meaningful data.
+
+Never create fake functionality simply to make the interface look complete.
+
+Use confirmation dialogs for destructive actions.
+
+Provide undo mechanisms where appropriate.
+
+Make the interface predictable.
+
+---
+
+# 31. OPTIONAL ADVANCED CAPABILITIES
+
+Where technically practical, prepare the architecture for advanced enterprise features.
+
+### Custom fields
+
+Allow authorized administrators to define additional fields for selected CRM records.
+
+### Workflow builder
+
+Provide a visual interface for configuring triggers, conditions, and actions.
+
+### Forecasting
+
+Provide sales forecasting based on actual opportunities, probability, and expected close dates.
+
+### Product and service catalog
+
+Allow organizations to manage products, services, prices, and opportunity line items.
+
+### Quote management
+
+Prepare a module for creating customer quotations with line items, quantities, discounts, totals, and PDF export.
+
+### Subscription and billing readiness
+
+Design an organization subscription architecture.
+
+Do not implement a fake payment system.
+
+If Stripe integration is needed, create the proper adapter and ask for credentials.
+
+### API readiness
+
+Design a documented API structure for future integrations.
+
+Do not expose unrestricted administrative endpoints.
+
+### AI readiness
+
+Prepare an optional AI integration architecture for:
+
+- Lead summarization.
+- Customer interaction summaries.
+- Email drafting.
+- Opportunity insights.
+- CRM search assistance.
+
+Do not require AI APIs for the core CRM to function.
+
+Do not hardcode API keys.
+
+Do not send customer information to external AI providers without appropriate configuration, authorization, and privacy controls.
+
+---
+
+# 32. BACKEND AND EXTERNAL API REQUIREMENTS
+
+I want you to make intelligent decisions about external integrations.
+
+Do not ask me to obtain dozens of unnecessary API keys.
+
+First determine which services are actually necessary.
+
+Build the core CRM so that it works without external paid APIs.
+
+Potential external services include:
+
+- Firebase.
+- Google authentication.
+- Gmail.
+- Google Calendar.
+- Microsoft Outlook.
+- Email delivery providers.
+- Stripe.
+- AI providers.
+- Search providers.
+
+Use adapters so integrations can be connected independently.
+
+If an API is necessary:
+
+1. Explain why it is needed.
+2. Identify the exact provider.
+3. Identify the exact credentials required.
+4. Explain whether a free tier is available.
+5. Identify where the credentials belong.
+6. Explain how to configure them safely.
+7. Implement the integration without exposing secrets.
+
+Do not stop the entire development process simply because credentials are unavailable.
+
+Build the application and all independent features first.
+
+At the end, provide a clear list of credentials and integrations that I need to supply.
+
+---
+
+# 33. FILE STRUCTURE AND CODE ORGANIZATION
+
+Create a professional and maintainable project structure.
+
+Avoid excessive file creation.
+
+Do not place the entire application in one enormous file.
+
+Do not create unnecessary abstractions.
+
+A reasonable structure could be:
+
+src/
+  app/
+    (auth)/
+    (dashboard)/
+    api/
+    layout.tsx
+    globals.css
+
+  components/
+    ui/
+    layout/
+    data-display/
+    forms/
+    feedback/
+
+  features/
+    dashboard/
+    customers/
+    contacts/
+    leads/
+    opportunities/
+    tasks/
+    calendar/
+    campaigns/
+    support/
+    reports/
+    automation/
+    notifications/
+    settings/
+    team/
+
+  lib/
+    firebase/
+    auth/
+    security/
+    validation/
+    utils/
+    config/
+
+  services/
+    repositories/
+    integrations/
+    analytics/
+
+  hooks/
+  stores/
+  types/
+  schemas/
+  constants/
+
+  data/
+    demo/
+    seed/
+
+tests/
+  unit/
+  integration/
+  e2e/
+  security/
+
+public/
+
+You may improve the structure when necessary.
+
+Keep domain logic separate from presentation.
+
+Keep data access separate from UI components.
+
+Keep security-sensitive operations on the server.
+
+Use strong TypeScript types.
+
+Avoid unnecessary any types.
+
+Use clear, descriptive names.
+
+Write readable code.
+
+---
+
+# 34. DOCUMENTATION AND README
+
+Create a very detailed professional README.md.
+
+This is mandatory.
+
+I want someone to open the GitHub repository and understand the project immediately.
+
+The README must include:
+
+1. Product introduction.
+2. Product capabilities.
+3. Main features.
+4. Screenshots section with instructions for adding screenshots.
+5. Technology stack.
+6. Architecture overview.
+7. Folder structure.
+8. Prerequisites.
+9. Installation instructions.
+10. Local development instructions.
+11. Environment variable documentation.
+12. Demo mode instructions.
+13. Firebase setup.
+14. Authentication setup.
+15. Firestore configuration.
+16. Storage configuration.
+17. Security Rules deployment.
+18. Database indexes.
+19. Seed data instructions.
+20. Testing instructions.
+21. Production build instructions.
+22. Vercel deployment.
+23. Netlify deployment.
+24. GitHub setup.
+25. Troubleshooting.
+26. Security considerations.
+27. Known limitations.
+28. Future extension points.
+29. License.
+
+Explain commands clearly.
+
+For example:
+
+npm install
+
+npm run dev
+
+npm run build
+
+npm run lint
+
+npm run typecheck
+
+npm run test
+
+npm run test:e2e
+
+Ensure every documented command actually exists in package.json and works.
+
+Do not document commands that have not been implemented.
+
+Also create:
+
+- .gitignore.
+- .env.example.
+- LICENSE.
+- Appropriate deployment configuration.
+- Security documentation.
+- Database documentation.
+
+Never include actual secrets in documentation.
+
+---
+
+# 35. GITHUB READINESS
+
+The entire project must be ready to push to GitHub.
+
+Before completion:
+
+- Remove unnecessary files.
+- Remove temporary debugging code.
+- Remove secrets.
+- Check .gitignore.
+- Check environment configuration.
+- Ensure no private credentials exist in tracked files.
+- Ensure package-lock.json or the appropriate lockfile exists.
+- Ensure the README is complete.
+- Ensure the license is included.
+- Ensure the project builds from a fresh installation.
+
+Provide exact Git commands:
+
+git init
+
+git add .
+
+git commit -m "Initial enterprise CRM implementation"
+
+git branch -M main
+
+git remote add origin YOUR_REPOSITORY_URL
+
+git push -u origin main
+
+Do not invent a GitHub repository URL.
+
+---
+
+# 36. VERCEL AND NETLIFY DEPLOYMENT
+
+The application must be prepared for direct deployment.
+
+Prefer Vercel as the primary deployment target.
+
+Also support Netlify where the selected Next.js features and deployment adapter are compatible.
+
+Configure:
+
+- Production build.
+- Correct environment variables.
+- Routing.
+- Security headers.
+- Asset handling.
+- Caching.
+- Production error handling.
+- Server-side functionality.
+
+Explain the deployment process for both providers.
+
+Make sure the chosen backend architecture works with the hosting platform.
+
+Do not use functionality that silently depends on a permanent local filesystem.
+
+Do not assume serverless functions provide persistent local storage.
+
+Use Firebase or an appropriate managed service for persistent production data.
+
+If a hosting provider requires an adapter or additional configuration, implement and document it.
+
+Test the production build locally before declaring deployment readiness.
+
+---
+
+# 37. TESTING AND BUG ELIMINATION
+
+I want the highest reasonable level of reliability.
+
+Do not simply write code and assume it works.
+
+Actually verify the implementation.
+
+Run:
+
+- TypeScript checks.
+- ESLint.
+- Unit tests.
+- Integration tests.
+- Production build.
+- Browser tests.
+
+Test every major module.
+
+Test:
+
+- Authentication.
+- Registration.
+- Login.
+- Logout.
+- Role permissions.
+- Organization isolation.
+- Customer CRUD.
+- Contact CRUD.
+- Lead management.
+- Lead conversion.
+- Opportunity management.
+- Pipeline drag and drop.
+- Task management.
+- Calendar.
+- Reports.
+- CSV import.
+- CSV export.
+- Notifications.
+- File uploads.
+- Settings.
+- Search.
+- Responsive layouts.
+
+### Security tests
+
+Explicitly test:
+
+- Unauthorized access.
+- Cross-organization access.
+- Privilege escalation.
+- Invalid record IDs.
+- Invalid input.
+- Unauthorized file access.
+- Restricted exports.
+- Role changes.
+- Expired sessions.
+
+Fix discovered issues.
+
+Do not disable tests to make the project appear successful.
+
+Do not remove TypeScript strictness to suppress errors.
+
+Do not use broad error suppression.
+
+Do not declare something tested unless it has actually been executed.
+
+If the environment prevents a particular test, clearly identify that limitation.
+
+---
+
+# 38. DEVELOPMENT EXECUTION: BUILD THE COMPLETE APPLICATION IN ONE CONTINUOUS TASK
+
+This instruction is particularly important.
+
+I do not want you to stop after presenting a plan.
+
+I do not want a series of incomplete demonstrations.
+
+I do not want you to build only the dashboard.
+
+I do not want you to ask for approval after every phase.
+
+I want you to plan carefully and then implement the complete application.
+
+Use the following internal development sequence, but continue through all stages without waiting for my approval:
+
+1. Establish product identity and visual direction.
+2. Design the architecture.
+3. Initialize the project.
+4. Implement the design system.
+5. Implement the application shell.
+6. Implement authentication.
+7. Implement demo mode.
+8. Implement the database architecture.
+9. Implement Firebase integration.
+10. Implement organization and team management.
+11. Implement customer management.
+12. Implement contact management.
+13. Implement lead management.
+14. Implement sales pipelines.
+15. Implement opportunities.
+16. Implement tasks and activities.
+17. Implement calendar.
+18. Implement campaigns.
+19. Implement customer support.
+20. Implement analytics and reports.
+21. Implement automation.
+22. Implement notifications.
+23. Implement file management.
+24. Implement search.
+25. Implement import and export.
+26. Implement settings.
+27. Implement audit logging.
+28. Implement responsive design.
+29. Implement security protections.
+30. Implement tests.
+31. Optimize performance.
+32. Prepare GitHub.
+33. Prepare Vercel deployment.
+34. Prepare Netlify deployment.
+35. Complete documentation.
+
+Do not treat this list as permission to skip features.
+
+Maintain a development checklist and verify every requirement.
+
+If the environment has limited file-writing or generation capabilities, work in manageable groups of files, preserve previous work, and continue until the complete implementation is delivered.
+
+Do not overwrite completed files carelessly.
+
+Inspect existing files before modifying them.
+
+If you encounter an error, investigate its actual cause and fix it.
+
+Do not introduce temporary workarounds that compromise the architecture.
+
+---
+
+# 39. IMPORTANT RULES FOR CODE GENERATION
+
+Write exceptionally clean, readable, maintainable, and professional code.
+
+Use proper separation of concerns.
+
+Avoid:
+
+- Giant components.
+- Duplicate logic.
+- Unnecessary dependencies.
+- Hardcoded business calculations.
+- Hardcoded production records.
+- Inconsistent types.
+- Unsafe type assertions.
+- Unnecessary useEffect hooks.
+- Unnecessary client components.
+- Exposed credentials.
+- Unprotected API routes.
+- Insecure database rules.
+- Fake authentication.
+- Fake API responses presented as real.
+- Dead buttons.
+- Empty navigation routes.
+- Broken links.
+- Incomplete forms.
+- Unimplemented modules.
+- Placeholder dashboards presented as finished products.
+
+Use reusable components intelligently.
+
+Use centralized validation.
+
+Use centralized error handling.
+
+Use consistent business logic.
+
+Use proper transaction handling where necessary.
+
+Use predictable loading and error states.
+
+Make sure all imported packages actually exist.
+
+Make sure all referenced files exist.
+
+Make sure all routes are valid.
+
+Make sure all environment variables are documented.
+
+Make sure the application starts from a fresh installation.
+
+I want pure, clean, professional code that another experienced software engineer can comfortably understand and maintain.
+
+Do not optimize for the smallest number of lines.
+
+Optimize for correctness, clarity, security, and maintainability.
+
+---
+
+# 40. FINAL DELIVERY REQUIREMENTS
+
+At the end of development, provide:
+
+### A. Complete source code
+
+The complete project must exist in the actual working project directory.
+
+Do not provide only code snippets or architectural explanations.
+
+### B. Feature implementation report
+
+List every implemented module and its actual status.
+
+Clearly distinguish:
+
+- Fully implemented.
+- Implemented in demo mode.
+- Requires external credentials.
+- Requires further production configuration.
+- Not implemented due to a genuine technical limitation.
+
+### C. Installation guide
+
+Tell me exactly how to open the project in Visual Studio Code.
+
+Tell me which commands to run.
+
+The application should start locally using a straightforward command such as:
+
+npm run dev
+
+### D. API and credential requirements
+
+List all required external services and credentials.
+
+Explain which are optional and which are necessary for production.
+
+### E. Security report
+
+Explain:
+
+- Authentication implementation.
+- Authorization implementation.
+- Tenant isolation.
+- Database security.
+- Storage security.
+- Secret management.
+- Security headers.
+- Remaining configuration requirements.
+
+### F. Testing report
+
+Provide actual results for:
+
+- TypeScript.
+- ESLint.
+- Unit tests.
+- Integration tests.
+- Browser tests.
+- Production build.
+- Security tests.
+
+### G. Deployment guide
+
+Provide exact deployment instructions for:
+
+- Vercel.
+- Netlify.
+
+### H. GitHub readiness
+
+Confirm that the repository is structured correctly and that secrets are excluded.
+
+### I. Remaining limitations
+
+Be completely honest.
+
+Never claim something works when it has not been implemented or verified.
+
+---
+
+# 41. THE FINAL STANDARD
+
+I want this product to feel like a genuine commercial enterprise CRM.
+
+Not a student project.
+
+Not a static dashboard.
+
+Not a superficial UI clone.
+
+Not a collection of disconnected forms.
+
+Not a frontend prototype pretending to have a backend.
+
+It must be a cohesive, usable, full-stack business application.
+
+The interface should be exceptionally beautiful.
+
+The code should be exceptionally clean.
+
+The architecture should be exceptionally thoughtful.
+
+The database should be properly designed.
+
+The authentication should be genuine.
+
+The authorization should be enforced.
+
+The organization data should be isolated.
+
+The operations should work.
+
+The reports should use real data.
+
+The automation should execute real configured actions.
+
+The deployment should be practical.
+
+The documentation should be comprehensive.
+
+The application should be lightweight and responsive.
+
+Security must never be sacrificed for convenience.
+
+Do not blindly add features just to make the application look large. Every feature must be properly implemented, useful, and integrated into the rest of the system.
+
+Use your professional judgment to make decisions that improve the product beyond these specifications.
+
+If you identify an important missing feature that would make the CRM more useful, implement it where appropriate.
+
+If a requested feature is technically impossible in the current environment, build the correct extension point and explain the limitation.
+
+Take the time necessary.
+
+Think deeply.
+
+Inspect your work.
+
+Test your work.
+
+Fix your errors.
+
+Optimize your implementation.
+
+Complete the application.
+
+**START BUILDING THE ACTUAL COMPLETE ENTERPRISE CRM PLATFORM NOW. DO NOT STOP AT THE PLANNING STAGE.**

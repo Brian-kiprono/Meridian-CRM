@@ -1,0 +1,25 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    match /organizations/{orgId}/attachments/{entityType}/{entityId}/{fileName} {
+      function isVerifiedOrgMember() {
+        return request.auth != null
+          && request.auth.token.email_verified == true
+          && firestore.exists(/databases/(default)/documents/organizations/$(orgId)/members/$(request.auth.uid))
+          && firestore.get(/databases/(default)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.status == 'active';
+      }
+
+      allow read: if isVerifiedOrgMember();
+      allow create, update: if isVerifiedOrgMember()
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/(png|jpeg|webp)|text/(plain|csv)|application/vnd\\.openxmlformats-officedocument\\..*');
+      allow delete: if isVerifiedOrgMember();
+    }
+  }
+}
